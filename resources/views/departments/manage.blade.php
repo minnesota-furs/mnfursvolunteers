@@ -83,7 +83,7 @@
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                     <thead class="bg-gray-50 dark:bg-gray-900">
                         <tr>
-                            @foreach(['Staff member', 'Email', 'Status', 'Joined', 'Current hours', 'Last volunteered'] as $heading)
+                            @foreach(['Staff member', 'Email', 'Status', 'Joined', 'Dept hours (current)', 'Total hours (current)', 'Last volunteered'] as $heading)
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ $heading }}</th>
                             @endforeach
                         </tr>
@@ -110,13 +110,14 @@
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-600 dark:text-gray-300">{{ $member->pivot->created_at?->format('M j, Y') ?? '—' }}</td>
                                 <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-600 dark:text-gray-300">{{ format_hours($member->current_period_hours ?? 0) }}</td>
+                                <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-600 dark:text-gray-300">{{ format_hours($member->current_period_total_hours ?? 0) }}</td>
                                 <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-600 dark:text-gray-300">
                                     {{ $member->last_volunteered_at ? \Illuminate\Support\Carbon::parse($member->last_volunteered_at)->format('M j, Y') : 'Never' }}
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">No staff match these filters.</td>
+                                <td colspan="7" class="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">No staff match these filters.</td>
                             </tr>
                         @endforelse
                     </tbody>

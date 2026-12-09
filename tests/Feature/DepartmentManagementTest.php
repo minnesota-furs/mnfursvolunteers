@@ -292,3 +292,52 @@ it('prevents non-heads from exporting a department staff list', function () {
         ->get(route('departments.staff-export', $this->department))
         ->assertForbidden();
 });
+
+it('shows both department and total current-period hours for each member', function () {
+    $ledger = FiscalLedger::factory()->create([
+        'start_date' => now()->subMonth(),
+        'end_date' => now()->addMonth(),
+    ]);
+    $pastLedger = FiscalLedger::factory()->create([
+        'start_date' => now()->subYears(2),
+        'end_date' => now()->subYear(),
+    ]);
+    $otherDepartment = Department::factory()->create(['name' => 'Registration']);
+    $member = User::factory()->create(['name' => 'Multi Department Volunteer']);
+    $this->department->users()->attach($member);
+
+    $logHours = fn (?int $departmentId, float $hours, int $ledgerId) => VolunteerHours::query()->create([
+        'user_id' => $member->id,
+        'volunteer_date' => now()->subDay(),
+        'primary_dept_id' => $departmentId,
+        'hours' => $hours,
+        'description' => 'Work',
+        'fiscal_ledger_id' => $ledgerId,
+    ]);
+
+    $logHours($this->department->id, 3, $ledger->id);
+    $logHours($otherDepartment->id, 5, $ledger->id);
+    $logHours(null, 1.5, $ledger->id);
+    $logHours($this->department->id, 20, $pastLedger->id);
+
+    $this->actingAs($this->head)
+        ->get(route('departments.manage', $this->department))
+        ->assertOk()
+        ->assertSee('Dept hours (current)')
+        ->assertSee('Total hours (current)')
+        ->assertViewHas('members', function ($members) use ($member): bool {
+            $row = $members->firstWhere('id', $member->id);
+
+            return (float) $row->current_period_hours === 3.0
+                && (float) $row->current_period_total_hours === 9.5;
+        });
+
+    $csv = $this->actingAs($this->head)
+        ->get(route('departments.staff-export', $this->department))
+        ->assertOk()
+        ->streamedContent();
+
+    expect($csv)
+        ->toContain('Current Period Department Hours')
+        ->toContain('Current Period Total Hours');
+});

@@ -168,7 +168,8 @@ class DepartmentManagementController extends Controller
                 'Status',
                 'Volunteer Code',
                 'Department Joined',
-                'Current Period Hours',
+                'Current Period Department Hours',
+                'Current Period Total Hours',
                 'Lifetime Department Hours',
                 'Last Volunteered',
             ]);
@@ -181,6 +182,7 @@ class DepartmentManagementController extends Controller
                     $member->vol_code,
                     $member->pivot?->created_at?->toDateString(),
                     $member->current_period_hours ?? 0,
+                    $member->current_period_total_hours ?? 0,
                     $member->lifetime_department_hours ?? 0,
                     $member->last_volunteered_at,
                 ]);
@@ -236,6 +238,8 @@ class DepartmentManagementController extends Controller
                 fn (Builder $query) => $query->withSum([
                     'volunteerHours as current_period_hours' => fn (Builder $query) => $query
                         ->where('primary_dept_id', $department->id)
+                        ->where('fiscal_ledger_id', $currentLedger->id),
+                    'volunteerHours as current_period_total_hours' => fn (Builder $query) => $query
                         ->where('fiscal_ledger_id', $currentLedger->id),
                 ], 'hours')
             )
