@@ -185,3 +185,25 @@ it('shows no-show toggles for uncredited signups only', function () {
         ->assertSee($noShowUrl($this->otherVolunteer), false)
         ->assertDontSee($noShowUrl($this->volunteer), false);
 });
+
+it('lets the event owner and its editors approve hours without global event permissions', function (string $role) {
+    $user = User::factory()->create();
+
+    if ($role === 'owner') {
+        $this->event->update(['created_by' => $user->id]);
+    } else {
+        $this->event->editors()->attach($user->id);
+    }
+
+    $this->actingAs($user)
+        ->get(route('admin.events.hours', $this->event))
+        ->assertSuccessful();
+
+    $this->actingAs($user)
+        ->post(route('admin.events.hours.credit', $this->event), [
+            'signups' => ["{$this->pastShift->id}:{$this->volunteer->id}"],
+        ])
+        ->assertSessionHas('success');
+
+    expect(VolunteerHours::where('user_id', $this->volunteer->id)->exists())->toBeTrue();
+})->with(['owner', 'editor']);
