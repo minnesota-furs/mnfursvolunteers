@@ -102,7 +102,7 @@
                                             </span>
                                             <div class="mt-1 flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500">
                                                 <x-heroicon-o-user class="w-3 h-3 flex-shrink-0"/>
-                                                <span>{{ $event->creator->displayName() ?? 'Unknown' }}</span>
+                                                <span>{{ $event->creator?->displayName() ?? 'Unknown' }}</span>
                                                 @if($event->editors->count() > 0)
                                                     <span class="text-gray-300 dark:text-gray-600">·</span>
                                                     <span>+{{ $event->editors->count() }} editor{{ $event->editors->count() > 1 ? 's' : '' }}</span>

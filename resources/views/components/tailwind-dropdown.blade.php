@@ -17,6 +17,7 @@
     </div>
 </div>
 
+@once
 <script>
     if (typeof window.__currentOpenDropdown === 'undefined') {
         window.__currentOpenDropdown = null;
@@ -78,5 +79,6 @@
         setTimeout(() => dropdown.classList.add('hidden'), 75);
     }
 </script>
+@endonce
 
 
