@@ -2,12 +2,9 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Models\Event;
-use App\Models\Shift;
-use App\Models\VolunteerHours;
-use App\Models\FiscalLedger;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
 
 class LogShiftVolunteerHours extends Command
 {
@@ -35,61 +32,29 @@ class LogShiftVolunteerHours extends Command
         // Fetch events that ended yesterday
         $events = Event::whereDate('end_date', $yesterday)->get();
 
-        // Get the current date
-        $currentDate = now();
-
-        // Find the fiscal ledger that covers the volunteer date
-        $fiscalLedger = FiscalLedger::where('start_date', '<=', $currentDate)
-                                    ->where('end_date', '>=', $currentDate)
-                                    ->first();
-
         foreach ($events as $event) {
-            $this->line('└── Event: ' . $event->name);
+            $this->line('└── Event: '.$event->name);
             if ($event->auto_credit_hours) {
                 foreach ($event->shifts as $shift) {
                     $this->line('  └── Shift: '.$shift->name);
                     foreach ($shift->users as $user) {
                         $pivot = $user->pivot; // Access pivot data
-                        
+
                         if ($pivot->no_show) {
                             $this->line('    └── User: '.$user->name.' (No Show, Skipping)');
+
                             continue;
                         }
 
                         if ($pivot->hours_logged_at) {
                             $this->line('    └── User: '.$user->name.' (Already logged, Skipping)');
+
                             continue; // already logged for this user/shift
                         }
-    
-                        $this->line('    └── User: '.$user->name. ' - Logging hours...');
 
-                        $hoursToCredit = 0;
-                        $description = '';
-                        $notes = '';
+                        $this->line('    └── User: '.$user->name.' - Logging hours...');
 
-                        if ($shift->double_hours) {
-                            $hoursToCredit = round($shift->start_time->diffInMinutes($shift->end_time) / 60, 2) * 2;
-                            $description = "[VOL][DBL] Volunteered {$shift->name} for {$event->name}";
-                            $notes = "Auto-logged from shift participation. (Shift ID {$shift->id} on event ID {$event->id}) with double hours";
-                        } else {
-                            $hoursToCredit = round($shift->start_time->diffInMinutes($shift->end_time) / 60, 2);
-                            $description = "[VOL] Volunteered {$shift->name} for {$event->name}";
-                            $notes = "Auto-logged from shift participation. (Shift ID {$shift->id} on event ID {$event->id})";
-                        }
-    
-                        VolunteerHours::create([
-                            'user_id'   => $user->id,
-                            'hours'     => $hoursToCredit,
-                            'volunteer_date' => $shift->start_time->toDateString(),
-                            'description' => $description,
-                            'notes'     => $notes,
-                            'primary_dept_id' => null,
-                            'fiscal_ledger_id' => $fiscalLedger->id,
-                        ]);
-    
-                        $shift->users()->updateExistingPivot($user->id, [
-                            'hours_logged_at' => now(),
-                        ]);
+                        $shift->creditHoursFor($user);
                     }
                 }
             } else {

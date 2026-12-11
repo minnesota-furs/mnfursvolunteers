@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CustomFieldController;
 use App\Http\Controllers\Admin\ElectionMilestoneController;
 use App\Http\Controllers\Admin\EventCategoryController;
 use App\Http\Controllers\Admin\EventController;
+use App\Http\Controllers\Admin\EventHoursController;
 use App\Http\Controllers\Admin\InviteCodeController;
 use App\Http\Controllers\Admin\ManagerDashboardController;
 use App\Http\Controllers\Admin\RecognitionController as AdminRecognitionController;
@@ -450,6 +451,8 @@ Route::middleware(['auth', 'onboarding.complete', 'enforce.custom-fields'])->gro
             Route::patch('events/{event}/shifts/{shift}/no-show/{user}', [ShiftController::class, 'setNoShow'])->scopeBindings()->name('events.shifts.no-show');
             Route::post('events/{event}/advanced-duplicate', [EventController::class, 'advancedDuplicate'])->name('events.advanced-duplicate');
             Route::get('/events/{event}/volunteers', [EventController::class, 'volunteerList'])->name('events.volunteers');
+            Route::get('/events/{event}/hours', [EventHoursController::class, 'index'])->name('events.hours');
+            Route::post('/events/{event}/hours/credit', [EventHoursController::class, 'credit'])->name('events.hours.credit');
             Route::get('/events/{event}/allShifts', [EventController::class, 'indexWithShifts'])->name('events.allShifts');
             Route::get('/events/{event}/allShifts/print', [EventController::class, 'indexWithShiftsPrint'])->name('events.allShifts.print');
             Route::get('/events/{event}/manager-dashboard', [EventController::class, 'managerDashboard'])->name('events.manager-dashboard');

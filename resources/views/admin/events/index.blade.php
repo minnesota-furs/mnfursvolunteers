@@ -217,6 +217,7 @@
                                                         <div class="py-1" role="none">
                                                             <x-tailwind-dropdown-item href="{{ route('admin.events.volunteers', $event) }}">View All Volunteers / Email</x-tailwind-dropdown-item>
                                                             <x-tailwind-dropdown-item href="{{ route('admin.events.allShifts', $event) }}">View Shift Overview</x-tailwind-dropdown-item>
+                                                            <x-tailwind-dropdown-item href="{{ route('admin.events.hours', $event) }}" title="Review and approve volunteer hours"><x-heroicon-o-check-badge class="w-4 inline"/> Approve Hours</x-tailwind-dropdown-item>
                                                         </div>
                                                         @if ($event->visibility === 'public' || $event->visibility === 'unlisted' || $event->visibility === 'internal')
                                                         <div class="py-1" role="none">
@@ -252,6 +253,7 @@
                                                     <div class="py-1" role="none">
                                                         <x-tailwind-dropdown-item href="{{ route('admin.events.volunteers', $event) }}" title="View all unquie volunteers signed up and email actions">View All Volunteers / Email</x-tailwind-dropdown-item>
                                                         <x-tailwind-dropdown-item href="{{ route('admin.events.allShifts', $event) }}" title="View all the shifts and their associated volunteers">View Shift Overview</x-tailwind-dropdown-item>
+                                                        <x-tailwind-dropdown-item href="{{ route('admin.events.hours', $event) }}" title="Review and approve volunteer hours"><x-heroicon-o-check-badge class="w-4 inline"/> Approve Hours</x-tailwind-dropdown-item>
                                                         {{-- <x-tailwind-dropdown-item href="{{ route('admin.events.agenda', $event) }}" title="View the shifts in a day agenda view">View Agenda (BETA)</x-tailwind-dropdown-item> --}}
                                                     </div>
                                                     @if ($event->visibility === 'public' || $event->visibility === 'unlisted' || $event->visibility === 'internal' )
