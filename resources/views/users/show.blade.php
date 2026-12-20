@@ -406,6 +406,9 @@
                                 x-model="activeTab"
                                 class="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white py-2 pl-3 pr-10 text-sm focus:border-brand-green focus:outline-none focus:ring-brand-green">
                                 <option value="hours">Hour Log</option>
+                                @if($canViewLedgerHistory)
+                                <option value="ledger-history">Ledger History</option>
+                                @endif
                                 @feature('volunteer_events')
                                 <option value="signups">Volunteer Signup Log</option>
                                 @endfeature
@@ -422,6 +425,13 @@
                                 class="whitespace-nowrap border-b-2 py-4 px-1 mr-8 text-sm font-medium flex-shrink-0">
                                 Hour Log
                             </button>
+                            @if($canViewLedgerHistory)
+                            <button @click="activeTab = 'ledger-history'" type="button"
+                                :class="activeTab === 'ledger-history' ? 'border-brand-green text-brand-green' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'"
+                                class="whitespace-nowrap border-b-2 py-4 px-1 mr-8 text-sm font-medium flex-shrink-0">
+                                Ledger History
+                            </button>
+                            @endif
                             @feature('volunteer_events')
                             <button @click="activeTab = 'signups'" type="button"
                                 :class="activeTab === 'signups' ? 'border-brand-green text-brand-green' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'"
@@ -631,6 +641,72 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Ledger History Tab -->
+                    @if($canViewLedgerHistory)
+                    <div x-show="activeTab === 'ledger-history'" x-cloak>
+                        <div class="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700">
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Total volunteer hours by fiscal ledger</p>
+                        </div>
+                        <div class="px-4 py-4 sm:px-6">
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-300 dark:divide-gray-600">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" class="whitespace-nowrap px-2 py-3.5 text-left text-sm font-semibold text-gray-900 dark:text-gray-200">Fiscal Ledger</th>
+                                            <th scope="col" class="whitespace-nowrap px-2 py-3.5 text-left text-sm font-semibold text-gray-900 dark:text-gray-200 hidden sm:table-cell">Period</th>
+                                            <th scope="col" class="whitespace-nowrap px-2 py-3.5 text-right text-sm font-semibold text-gray-900 dark:text-gray-200 hidden sm:table-cell">Entries</th>
+                                            <th scope="col" class="whitespace-nowrap px-2 py-3.5 text-right text-sm font-semibold text-gray-900 dark:text-gray-200">Total Hours</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                                        @forelse ($ledgerHistory as $entry)
+                                            <tr class="even:bg-gray-50 even:dark:bg-gray-800/25">
+                                                <td class="whitespace-nowrap px-2 py-2 text-sm font-medium text-gray-600 dark:text-gray-300">
+                                                    @if ($entry['ledger'])
+                                                        {{ $entry['ledger']->name }}
+                                                        @if ($currentLedger && $currentLedger->id === $entry['ledger']->id)
+                                                            <span class="ml-1 inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/50 dark:text-green-300">Current</span>
+                                                        @endif
+                                                    @else
+                                                        <span class="text-gray-400 dark:text-gray-500 italic">No Ledger Assigned</span>
+                                                    @endif
+                                                </td>
+                                                <td class="whitespace-nowrap px-2 py-2 text-sm text-gray-500 dark:text-gray-400 hidden sm:table-cell">
+                                                    @if ($entry['ledger'])
+                                                        {{ $entry['ledger']->start_date?->format('M j, Y') }} &ndash; {{ $entry['ledger']->end_date?->format('M j, Y') }}
+                                                    @else
+                                                        <span class="text-xs text-gray-300">-</span>
+                                                    @endif
+                                                </td>
+                                                <td class="whitespace-nowrap px-2 py-2 text-sm text-right text-gray-500 dark:text-gray-300 hidden sm:table-cell">
+                                                    {{ $entry['entry_count'] }}
+                                                </td>
+                                                <td class="whitespace-nowrap px-2 py-2 text-sm text-right font-semibold text-gray-700 dark:text-gray-200">
+                                                    {{ format_hours($entry['total_hours']) }} hrs
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td class="whitespace-nowrap px-3 py-5 text-sm text-gray-500 text-center" colspan="4">No hours logged for this user...</td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                    @if ($ledgerHistory->isNotEmpty())
+                                        <tfoot>
+                                            <tr class="border-t-2 border-gray-300 dark:border-gray-600">
+                                                <td class="px-2 py-3 text-sm font-semibold text-gray-900 dark:text-gray-200">All Ledgers</td>
+                                                <td class="hidden sm:table-cell"></td>
+                                                <td class="px-2 py-3 text-sm text-right text-gray-500 dark:text-gray-300 hidden sm:table-cell">{{ $ledgerHistory->sum('entry_count') }}</td>
+                                                <td class="px-2 py-3 text-sm text-right font-semibold text-gray-900 dark:text-gray-200">{{ format_hours($ledgerHistory->sum('total_hours')) }} hrs</td>
+                                            </tr>
+                                        </tfoot>
+                                    @endif
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    @endif
 
                     <!-- Volunteer Signup Log Tab -->
                     @feature('volunteer_events')

@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -283,6 +284,9 @@ class UserController extends Controller
             ->where('end_date', '>=', now())
             ->first();
 
+        $canViewLedgerHistory = Auth::user()->isAdmin() || Auth::id() === $user->id;
+        $ledgerHistory = $canViewLedgerHistory ? $this->ledgerHistoryFor($user) : collect();
+
         // Merge RSVPs and check-ins into a single "Simple Events" list, keyed by event
         $simpleEvents = $user->oneOffEventRsvps
             ->filter(fn ($rsvp) => $rsvp->event !== null)
@@ -323,7 +327,37 @@ class UserController extends Controller
             'periodFilter' => $periodFilter,
             'dateFilter' => $dateFilter,
             'simpleEvents' => $simpleEvents,
+            'canViewLedgerHistory' => $canViewLedgerHistory,
+            'ledgerHistory' => $ledgerHistory,
         ]);
+    }
+
+    /**
+     * Total a user's volunteer hours per fiscal ledger, newest ledger first.
+     *
+     * @return Collection<int, array{ledger: ?FiscalLedger, total_hours: float, entry_count: int}>
+     */
+    protected function ledgerHistoryFor(User $user): Collection
+    {
+        $totals = $user->volunteerHours()
+            ->toBase()
+            ->selectRaw('fiscal_ledger_id, SUM(hours) as total_hours, COUNT(*) as entry_count')
+            ->groupBy('fiscal_ledger_id')
+            ->get();
+
+        $ledgers = FiscalLedger::withTrashed()
+            ->whereIn('id', $totals->pluck('fiscal_ledger_id')->filter())
+            ->get()
+            ->keyBy('id');
+
+        return $totals
+            ->map(fn ($row) => [
+                'ledger' => $row->fiscal_ledger_id ? $ledgers->get($row->fiscal_ledger_id) : null,
+                'total_hours' => (float) $row->total_hours,
+                'entry_count' => (int) $row->entry_count,
+            ])
+            ->sortByDesc(fn (array $entry) => $entry['ledger']?->start_date?->timestamp ?? PHP_INT_MIN)
+            ->values();
     }
 
     /**
